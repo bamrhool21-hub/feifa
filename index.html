@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>أعلام الدول</title>
+  <style>
+    :root {
+      --bg: #0b141a;
+      --header: #111b21;
+      --card: #111b21;
+      --hover: #202c33;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --border: #222e35;
+      --accent: #00a884;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--header);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .title-row h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .count {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: #202c33;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus { border-color: var(--accent); }
+
+    .country-list {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .country-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .country-item:active,
+    .country-item:hover { background: var(--hover); }
+
+    .flag-img {
+      width: 38px;
+      height: 26px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+      background: #1f2c34;
+    }
+
+    .country-name {
+      flex: 1;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      text-align: right;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="title-row">
+      <h1>أعلام الدول</h1>
+      <span id="countLabel" class="count">جاري التحميل...</span>
+    </div>
+    <input id="searchInput" class="search-input" type="search" placeholder="ابحث عن اسم الدولة..." autocomplete="off" />
+  </header>
+
+  <main id="countryList" class="country-list"></main>
+
+  <script>
+    const listEl = document.getElementById("countryList");
+    const searchEl = document.getElementById("searchInput");
+    const countEl = document.getElementById("countLabel");
+
+    const allCountries = [
+      { code: "af", name: "أفغانستان" }, { code: "ax", name: "جزر آلاند" }, { code: "al", name: "ألبانيا" },
+      { code: "dz", name: "الجزائر" }, { code: "as", name: "ساموا الأمريكية" }, { code: "ad", name: "أندورا" },
+      { code: "ao", name: "أنغولا" }, { code: "ai", name: "أنغويلا" }, { code: "aq", name: "القارة القطبية الجنوبية" },
+      { code: "ag", name: "أنتيغوا وباربودا" }, { code: "ar", name: "الأرجنتين" }, { code: "am", name: "أرمينيا" },
+      { code: "aw", name: "أروبا" }, { code: "au", name: "أستراليا" }, { code: "at", name: "النمسا" },
+      { code: "az", name: "أذربيجان" }, { code: "bs", name: "الباهاما" }, { code: "bh", name: "البحرين" },
+      { code: "bd", name: "بنغلاديش" }, { code: "bb", name: "باربادوس" }, { code: "by", name: "بيلاروسيا" },
+      { code: "be", name: "بلجيكا" }, { code: "bz", name: "بليز" }, { code: "bj", name: "بنين" },
+      { code: "bm", name: "برمودا" }, { code: "bt", name: "بوتان" }, { code: "bo", name: "بوليفيا" },
+      { code: "bq", name: "الجزر الكاريبية الهولندية" }, { code: "ba", name: "البوسنة والهرسك" }, { code: "bw", name: "بوتسوانا" },
+      { code: "bv", name: "جزيرة بوفيه" }, { code: "br", name: "البرازيل" }, { code: "io", name: "الإقليم البريطاني في المحيط الهندي" },
+      { code: "bn", name: "بروناي" }, { code: "bg", name: "بلغاريا" }, { code: "bf", name: "بوركينا فاسو" },
+      { code: "bi", name: "بوروندي" }, { code: "cv", name: "الرأس الأخضر" }, { code: "kh", name: "كمبوديا" },
+      { code: "cm", name: "الكاميرون" }, { code: "ca", name: "كندا" }, { code: "ky", name: "جزر كايمان" },
+      { code: "cf", name: "جمهورية أفريقيا الوسطى" }, { code: "td", name: "تشاد" }, { code: "cl", name: "تشيلي" },
+      { code: "cn", name: "الصين" }, { code: "cx", name: "جزيرة الكريسماس" }, { code: "cc", name: "جزر كوكوس" },
+      { code: "co", name: "كولومبيا" }, { code: "km", name: "جزر القمر" }, { code: "cg", name: "الكونغو" },
+      { code: "cd", name: "الكونغو الديمقراطية" }, { code: "ck", name: "جزر كوك" }, { code: "cr", name: "كوستاريكا" },
+      { code: "ci", name: "ساحل العاج" }, { code: "hr", name: "كرواتيا" }, { code: "cu", name: "كوبا" },
+      { code: "cw", name: "كوراساو" }, { code: "cy", name: "قبرص" }, { code: "cz", name: "التشيك" },
+      { code: "dk", name: "الدنمارك" }, { code: "dj", name: "جيبوتي" }, { code: "dm", name: "دومينيكا" },
+      { code: "do", name: "جمهورية الدومينيكان" }, { code: "ec", name: "الإكوادور" }, { code: "eg", name: "مصر" },
+      { code: "sv", name: "السلفادور" }, { code: "gq", name: "غينيا الاستوائية" }, { code: "er", name: "إريتريا" },
+      { code: "ee", name: "إستونيا" }, { code: "sz", name: "إسواتيني" }, { code: "et", name: "إثيوبيا" },
+      { code: "fk", name: "جزر فوكلاند" }, { code: "fo", name: "جزر فارو" }, { code: "fj", name: "فيجي" },
+      { code: "fi", name: "فنلندا" }, { code: "fr", name: "فرنسا" }, { code: "gf", name: "غويانا الفرنسية" },
+      { code: "pf", name: "بولينيزيا الفرنسية" }, { code: "tf", name: "الأقاليم الجنوبية الفرنسية" }, { code: "ga", name: "الغابون" },
+      { code: "gm", name: "غامبيا" }, { code: "ge", name: "جورجيا" }, { code: "de", name: "ألمانيا" },
+      { code: "gh", name: "غانا" }, { code: "gi", name: "جبل طارق" }, { code: "gr", name: "اليونان" },
+      { code: "gl", name: "غرينلاند" }, { code: "gd", name: "غرينادا" }, { code: "gp", name: "غوادلوب" },
+      { code: "gu", name: "غوام" }, { code: "gt", name: "غواتيمالا" }, { code: "gg", name: "غيرنزي" },
+      { code: "gn", name: "غينيا" }, { code: "gw", name: "غينيا بيساو" }, { code: "gy", name: "غيانا" },
+      { code: "ht", name: "هايتي" }, { code: "hm", name: "جزيرة هيرد وجزر ماكدونالد" }, { code: "va", name: "الفاتيكان" },
+      { code: "hn", name: "هندوراس" }, { code: "hk", name: "هونغ كونغ" }, { code: "hu", name: "المجر" },
+      { code: "is", name: "آيسلندا" }, { code: "in", name: "الهند" }, { code: "id", name: "إندونيسيا" },
+      { code: "ir", name: "إيران" }, { code: "iq", name: "العراق" }, { code: "ie", name: "أيرلندا" },
+      { code: "im", name: "جزيرة مان" }, { code: "il", name: "إسرائيل" }, { code: "it", name: "إيطاليا" },
+      { code: "jm", name: "جامايكا" }, { code: "jp", name: "اليابان" }, { code: "je", name: "جيرسي" },
+      { code: "jo", name: "الأردن" }, { code: "kz", name: "كازاخستان" }, { code: "ke", name: "كينيا" },
+      { code: "ki", name: "كيريباتي" }, { code: "kp", name: "كوريا الشمالية" }, { code: "kr", name: "كوريا الجنوبية" },
+      { code: "kw", name: "الكويت" }, { code: "kg", name: "قيرغيزستان" }, { code: "la", name: "لاوس" },
+      { code: "lv", name: "لاتفيا" }, { code: "lb", name: "لبنان" }, { code: "ls", name: "ليسوتو" },
+      { code: "lr", name: "ليبيريا" }, { code: "ly", name: "ليبيا" }, { code: "li", name: "ليختنشتاين" },
+      { code: "lt", name: "ليتوانيا" }, { code: "lu", name: "لوكسمبورغ" }, { code: "mo", name: "ماكاو" },
+      { code: "mg", name: "مدغشقر" }, { code: "mw", name: "ملاوي" }, { code: "my", name: "ماليزيا" },
+      { code: "mv", name: "المالديف" }, { code: "ml", name: "مالي" }, { code: "mt", name: "مالطا" },
+      { code: "mh", name: "جزر مارشال" }, { code: "mq", name: "مارتينيك" }, { code: "mr", name: "موريتانيا" },
+      { code: "mu", name: "موريشيوس" }, { code: "yt", name: "مايوت" }, { code: "mx", name: "المكسيك" },
+      { code: "fm", name: "ميكرونيزيا" }, { code: "md", name: "مولدوفا" }, { code: "mc", name: "موناكو" },
+      { code: "mn", name: "منغوليا" }, { code: "me", name: "الجبل الأسود" }, { code: "ms", name: "مونتسرات" },
+      { code: "ma", name: "المغرب" }, { code: "mz", name: "موزمبيق" }, { code: "mm", name: "ميانمار" },
+      { code: "na", name: "ناميبيا" }, { code: "nr", name: "ناورو" }, { code: "np", name: "نيبال" },
+      { code: "nl", name: "هولندا" }, { code: "nc", name: "كاليدونيا الجديدة" }, { code: "nz", name: "نيوزيلندا" },
+      { code: "ni", name: "نيكاراغوا" }, { code: "ne", name: "النيجر" }, { code: "ng", name: "نيجيريا" },
+      { code: "nu", name: "نييوي" }, { code: "nf", name: "جزيرة نورفولك" }, { code: "mk", name: "مقدونيا الشمالية" },
+      { code: "mp", name: "جزر ماريانا الشمالية" }, { code: "no", name: "النرويج" }, { code: "om", name: "عُمان" },
+      { code: "pk", name: "باكستان" }, { code: "pw", name: "بالاو" }, { code: "ps", name: "فلسطين" },
+      { code: "pa", name: "بنما" }, { code: "pg", name: "بابوا غينيا الجديدة" }, { code: "py", name: "باراغواي" },
+      { code: "pe", name: "بيرو" }, { code: "ph", name: "الفلبين" }, { code: "pn", name: "جزر بيتكيرن" },
+      { code: "pl", name: "بولندا" }, { code: "pt", name: "البرتغال" }, { code: "pr", name: "بورتوريكو" },
+      { code: "qa", name: "قطر" }, { code: "re", name: "ريونيون" }, { code: "ro", name: "رومانيا" },
+      { code: "ru", name: "روسيا" }, { code: "rw", name: "رواندا" }, { code: "bl", name: "سان بارتيلمي" },
+      { code: "sh", name: "سانت هيلينا" }, { code: "kn", name: "سانت كيتس ونيفيس" }, { code: "lc", name: "سانت لوسيا" },
+      { code: "mf", name: "سانت مارتن" }, { code: "pm", name: "سان بيير وميكلون" }, { code: "vc", name: "سانت فنسنت والغرينادين" },
+      { code: "ws", name: "ساموا" }, { code: "sm", name: "سان مارينو" }, { code: "st", name: "ساو تومي وبرينسيبي" },
+      { code: "sa", name: "السعودية" }, { code: "sn", name: "السنغال" }, { code: "rs", name: "صربيا" },
+      { code: "sc", name: "سيشل" }, { code: "sl", name: "سيراليون" }, { code: "sg", name: "سنغافورة" },
+      { code: "sx", name: "سانت مارتن الهولندية" }, { code: "sk", name: "سلوفاكيا" }, { code: "si", name: "سلوفينيا" },
+      { code: "sb", name: "جزر سليمان" }, { code: "so", name: "الصومال" }, { code: "za", name: "جنوب أفريقيا" },
+      { code: "gs", name: "جورجيا الجنوبية وجزر ساندويتش الجنوبية" }, { code: "ss", name: "جنوب السودان" }, { code: "es", name: "إسبانيا" },
+      { code: "lk", name: "سريلانكا" }, { code: "sd", name: "السودان" }, { code: "sr", name: "سورينام" },
+      { code: "sj", name: "سفالبارد ويان ماين" }, { code: "se", name: "السويد" }, { code: "ch", name: "سويسرا" },
+      { code: "sy", name: "سوريا" }, { code: "tw", name: "تايوان" }, { code: "tj", name: "طاجيكستان" },
+      { code: "tz", name: "تنزانيا" }, { code: "th", name: "تايلاند" }, { code: "tl", name: "تيمور الشرقية" },
+      { code: "tg", name: "توغو" }, { code: "tk", name: "توكيلاو" }, { code: "to", name: "تونغا" },
+      { code: "tt", name: "ترينيداد وتوباغو" }, { code: "tn", name: "تونس" }, { code: "tr", name: "تركيا" },
+      { code: "tm", name: "تركمانستان" }, { code: "tc", name: "جزر توركس وكايكوس" }, { code: "tv", name: "توفالو" },
+      { code: "ug", name: "أوغندا" }, { code: "ua", name: "أوكرانيا" }, { code: "ae", name: "الإمارات" },
+      { code: "gb", name: "المملكة المتحدة" }, { code: "us", name: "الولايات المتحدة" }, { code: "um", name: "جزر الولايات المتحدة الصغيرة النائية" },
+      { code: "uy", name: "أوروغواي" }, { code: "uz", name: "أوزبكستان" }, { code: "vu", name: "فانواتو" },
+      { code: "ve", name: "فنزويلا" }, { code: "vn", name: "فيتنام" }, { code: "vg", name: "جزر العذراء البريطانية" },
+      { code: "vi", name: "جزر العذراء الأمريكية" }, { code: "wf", name: "والس وفوتونا" }, { code: "eh", name: "الصحراء الغربية" },
+      { code: "ye", name: "اليمن" }, { code: "zm", name: "زامبيا" }, { code: "zw", name: "زيمبابوي" }
+    ].sort((a, b) => a.name.localeCompare(b.name, "ar"));
+
+    function renderList(items) {
+      countEl.textContent = `${items.length} دولة`;
+
+      if (!items.length) {
+        listEl.innerHTML = `<div class="empty">لا توجد نتائج مطابقة</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(c => `
+        <div class="country-item" onclick="selectCountry('${c.name.replace(/'/g, "\\'")}')">
+          <img class="flag-img"
+               src="https://flagcdn.com/w80/${c.code}.png"
+               alt="${c.name}"
+               loading="lazy"
+               onerror="this.src='https://flagpedia.net/data/flags/w80/${c.code}.png'">
+          <span class="country-name">${c.name}</span>
+        </div>
+      `).join("");
+    }
+
+    function selectCountry(name) {
+      alert(`تم اختيار: ${name}`);
+    }
+
+    searchEl.addEventListener("input", e => {
+      const q = e.target.value.trim().toLowerCase();
+      const filtered = allCountries.filter(c => c.name.toLowerCase().includes(q));
+      renderList(filtered);
+    });
+
+    renderList(allCountries);
+  </script>
+</body>
+</html>
